@@ -40,8 +40,30 @@ mac:
 dmg:
   artifactName: ${name}-${version}-${arch}.${ext}
 linux:
+  executableName: ajangrid
   target:
-    - AppImage
+    - target: deb
+      arch:
+        - x64
+    - target: AppImage
+      arch:
+        - x64
   maintainer: Armağan Özen
-  category: Utility
+  vendor: HNG Bilişim
+  category: Development
+  synopsis: Yönetici + alt ajan orkestrasyonu
+  artifactName: ${name}-${version}-${arch}.${ext}
+deb:
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+  recommends:
+    - gnome-keyring
 npmRebuild: false

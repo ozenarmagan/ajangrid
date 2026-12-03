@@ -1,6 +1,6 @@
 # AjanGrid
 
-Tek bir yönetici ve ortak bir alt ajan havuzuyla çalışan masaüstü uygulaması (Windows / macOS). Hedefini yöneticiye yazarsın; yönetici havuzdan uygun ajanları seçip görevleri dağıtır. Her ajan farklı bir motorla çalışabilir:
+Tek bir yönetici ve ortak bir alt ajan havuzuyla çalışan masaüstü uygulaması (Windows / macOS / Linux). Hedefini yöneticiye yazarsın; yönetici havuzdan uygun ajanları seçip görevleri dağıtır. Her ajan farklı bir motorla çalışabilir:
 
 - **CLI · abonelik**: Bilgisayarında kurulu Claude Code, Codex CLI, Gemini CLI ya da şablonla tanımlanan herhangi bir CLI. Ücretli aboneliğinin limitlerini kullanır.
 - **API · kullandıkça öde**: Anthropic, OpenAI, Google ve OpenRouter.
@@ -31,6 +31,17 @@ Tek bir yönetici ve ortak bir alt ajan havuzuyla çalışan masaüstü uygulama
 | Zamanlanmış hedefler                                                                         | ✅    |
 | Uygulama içi dosya önizleme (metin, görsel, video, ses), sürükle-bırak                       | ✅    |
 | Ajan paketi dışa/içe aktarma, MCP sunucuları (Claude Code)                                   | ✅    |
+
+## Linux (Ubuntu / Debian)
+
+Ev sunucusu gibi sürekli açık duran bir makinede çalıştırmak için:
+
+```bash
+git clone https://github.com/ozenarmagan/ajangrid && cd ajangrid
+bash linux-kur.sh
+```
+
+Betik Node.js'i (yoksa) ve gerekli paketleri kurar, `.deb` derleyip yükler ve oturum açılınca AjanGrid'i arka planda başlatır. Linux'ta pencere kapatılınca uygulama kapanmaz, tepside çalışmaya devam eder; böylece zamanlanmış hedefler ve Telegram botu sürer. Tamamen kapatmak için tepsi simgesi → Çıkış. API anahtarlarının şifreli saklanması için `gnome-keyring` gerekir (betik kurar).
 
 ## Yönetici döngüsü
 
