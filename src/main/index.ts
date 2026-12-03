@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, shell, Tray } from 'electron'
 import { pathToFileURL } from 'url'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
@@ -28,6 +28,55 @@ import { exportAgents, importAgents } from './teamio'
 import { copyInto } from './files'
 
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let quitting = false
+
+// Linux'ta (ev sunucusu / 7/24 kullanım) pencere kapatılınca uygulama kapanmaz;
+// tepside çalışmaya devam eder ki zamanlanmış hedefler ve Telegram botu sürsün.
+const keepInBackground = process.platform === 'linux'
+// --hidden: açılışta otomatik başlatmada pencere gösterilmez, yalnızca tepside durur.
+const startHidden = process.argv.includes('--hidden')
+
+// Aynı anda iki AjanGrid çalışmasın (iki Telegram dinleyicisi, çift zamanlama olur).
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+  process.exit(0)
+}
+app.on('second-instance', () => showWindow())
+
+function showWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow(true)
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function createTray(): void {
+  if (tray) return
+  try {
+    tray = new Tray(icon)
+  } catch {
+    return // tepsi desteği olmayan masaüstü: sessizce geç
+  }
+  tray.setToolTip('AjanGrid')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'AjanGrid’i göster', click: () => showWindow() },
+      { type: 'separator' },
+      {
+        label: 'Çıkış',
+        click: () => {
+          quitting = true
+          app.quit()
+        }
+      }
+    ])
+  )
+  tray.on('click', () => showWindow())
+}
 
 // Uygulama içi dosya önizleme: ajfile://<hedefId>/<göreli yol>
 // Yalnızca hedeflerin çalışma klasörlerindeki dosyalar sunulur.
@@ -56,7 +105,7 @@ function broadcastData(): void {
   send('data:changed', loadData())
 }
 
-function createWindow(): void {
+function createWindow(show = true): void {
   const data = loadData()
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -73,7 +122,15 @@ function createWindow(): void {
       sandbox: false
     }
   })
-  mainWindow.on('ready-to-show', () => mainWindow?.show())
+  mainWindow.on('ready-to-show', () => {
+    if (show) mainWindow?.show()
+  })
+  mainWindow.on('close', (e) => {
+    if (keepInBackground && tray && !quitting) {
+      e.preventDefault()
+      mainWindow?.hide()
+    }
+  })
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
@@ -341,7 +398,8 @@ app.whenReady().then(() => {
   loadLoginShellPath()
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   registerIpc()
-  createWindow()
+  if (keepInBackground) createTray()
+  createWindow(!(startHidden && tray))
   detectClis().catch(() => undefined)
   telegram.start()
   scheduler.start()
@@ -351,11 +409,14 @@ app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
+  quitting = true
   telegram.stop()
   scheduler.stop()
   runs.stopAll()
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  if (process.platform === 'darwin') return
+  if (keepInBackground && tray && !quitting) return
+  app.quit()
 })
